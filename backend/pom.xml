@@ -12,10 +12,10 @@
     </parent>
 
     <groupId>com.agtxx</groupId>
-    <artifactId>agtxx-scaffold</artifactId>
+    <artifactId>agt02-scaffold</artifactId>
     <version>1.0.0</version>
     <packaging>jar</packaging>
-    <name>agtxx-scaffold</name>
+    <name>agt02-scaffold</name>
     <description>安全编程实践通用脚手架（Spring Boot 3 + MyBatis-Plus）</description>
 
     <properties>
@@ -97,7 +97,7 @@
     </dependencies>
 
     <build>
-        <finalName>agtxx-scaffold-1.0.0</finalName>
+        <finalName>agt02-scaffold-1.0.0</finalName>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

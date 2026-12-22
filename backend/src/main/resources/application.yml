@@ -1,6 +1,6 @@
 spring:
   application:
-    name: agtxx-scaffold
+    name: agt02-card
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:app_vuln}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&characterEncoding=utf8
     username: ${DB_USER:root}
