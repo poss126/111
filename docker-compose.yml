@@ -69,7 +69,7 @@ services:
       app:
         aliases: [backend-fixed]
 
-  # vuln 前端：宿主 80
+  # vuln 前端：宿主 8000（80 被 Steam++ 加速器占用，避让）
   frontend-vuln:
     profiles: ["vuln"]
     restart: unless-stopped
@@ -77,7 +77,7 @@ services:
       context: ./frontend
       args:
         NGINX_CONF: nginx-vuln.conf
-    ports: ["80:80"]
+    ports: ["8000:80"]
     depends_on:
       - backend-vuln
     networks: [app]
