@@ -118,7 +118,7 @@
   - **问题**：财务页面"渠道笔数/内部匹配"两列空白，但数据明明存在。
     **原因**：前端 prop 写的是 `channelCount/internalCount`，后端 `ReconService` 返回 `totalCount/matchedCount`（实体字段也是 `totalCount`）。
     **处理**：改 2 个 prop + 1 处提示文案，`docker compose build frontend-vuln frontend-fixed` 重建（约 10 秒）。
-    **验证**：页面两列显示 50000 / 49933，批次号 `B202612220305035046001` 可见。
+    **验证**：页面两列显示 50000 / 49953，批次号 `B202612220305035046001` 可见。
   - **遗留**：交叉互攻未做（单人）、演示视频未录、报告中的姓名学号待填。
 - **AI 使用情况**：Doubao；用途为整理 README 与最终交付清单；采纳程度：部分；人工验证：页面实际打开确认渲染、`git push` 成功、`git ls-files` 确认 `.env` 未被跟踪；对应 `docs/ai-usage.md` 第 7、4 条。
 

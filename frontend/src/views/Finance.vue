@@ -82,31 +82,38 @@
     <el-card class="mt">
       <template #header>
         <div class="head">
-          <span>试算平衡（借贷差额应全为 0）</span>
+          <span>试算平衡（全部科目 借方合计 = 贷方合计）</span>
           <el-button size="small" @click="loadTrial">重算</el-button>
         </div>
       </template>
-      <el-table :data="trial" size="small" empty-text="暂无凭证">
-        <el-table-column prop="accountCode" label="科目" width="120" />
-        <el-table-column prop="accountName" label="名称" width="140" />
-        <el-table-column label="借方（元）" width="140">
+      <el-table :data="trial" size="small" empty-text="暂无凭证" show-summary :summary-method="getSummaries">
+        <el-table-column prop="accountCode" label="科目" width="100" />
+        <el-table-column prop="accountName" label="名称" width="170" />
+        <el-table-column label="借方（元）" width="110">
           <template #default="{ row }">{{ (Number(row.debitCent || row.debit || 0) / 100).toFixed(2) }}</template>
         </el-table-column>
-        <el-table-column label="贷方（元）" width="140">
+        <el-table-column label="贷方（元）" width="110">
           <template #default="{ row }">{{ (Number(row.creditCent || row.credit || 0) / 100).toFixed(2) }}</template>
         </el-table-column>
-        <el-table-column label="差额（元）">
+        <el-table-column label="科目净额（元）">
           <template #default="{ row }">
-            <span :class="diffClass(row)">{{ trialDiff(row) }}</span>
+            <span class="muted">{{ trialDiff(row) }}</span>
           </template>
         </el-table-column>
       </el-table>
+      <div class="balance-line">
+        借方合计 <b>{{ (sumDebit / 100).toFixed(2) }}</b> 元　贷方合计
+        <b>{{ (sumCredit / 100).toFixed(2) }}</b> 元　差额
+        <b :class="balanced ? 'ok' : 'bad'">{{ ((sumDebit - sumCredit) / 100).toFixed(2) }}</b> 元
+        <span v-if="balanced" class="ok">（平衡）</span>
+        <span v-else class="bad">（不平衡，检查分录）</span>
+      </div>
     </el-card>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http from '../api/http'
 
@@ -143,6 +150,11 @@ const loadBatches = async () => {
   try {
     const res = await http.get('/api/finance/recon/batches')
     batches.value = res.data || []
+    // 默认选中最新批次，避免差错明细一片空白让人以为出错了
+    if (!currentBatch.value && batches.value.length) {
+      currentBatch.value = batches.value[0].batchNo
+      loadDiffs()
+    }
   } catch (e) {
     ElMessage.error(err(e, '加载批次失败'))
   }
@@ -180,17 +192,37 @@ const closeDiff = async (row) => {
 const loadTrial = async () => {
   try {
     const res = await http.get('/api/finance/trial-balance')
-    trial.value = res.data || []
+    // 后端为 jdbc 原生查询，字段是下划线风格；统一转成驼峰供表格使用
+    trial.value = (res.data || []).map((r) => ({
+      accountCode: r.account_code ?? r.accountCode ?? r.account,
+      accountName: r.account_name ?? r.accountName ?? '',
+      debitCent: r.debit_cent ?? r.debitCent ?? 0,
+      creditCent: r.credit_cent ?? r.creditCent ?? 0,
+    }))
   } catch (e) {
     ElMessage.error(err(e, '加载试算平衡失败'))
   }
 }
 
 const trialDiff = (row) => {
-  const d = Number(row.debitCent || row.debit || 0)
-  const c = Number(row.creditCent || row.credit || 0)
+  const d = Number(row.debitCent || row.debit_cent || row.debit || 0)
+  const c = Number(row.creditCent || row.credit_cent || row.credit || 0)
   return ((d - c) / 100).toFixed(2)
 }
+
+// 试算平衡的判据是"全表借方合计 = 贷方合计"，不是每个科目净额为 0
+const sumDebit = computed(() => trial.value.reduce((s, r) => s + Number(r.debitCent || 0), 0))
+const sumCredit = computed(() => trial.value.reduce((s, r) => s + Number(r.creditCent || 0), 0))
+const balanced = computed(() => sumDebit.value === sumCredit.value)
+
+const getSummaries = ({ columns }) =>
+  columns.map((_, i) => {
+    if (i === 0) return '合计'
+    if (i === 1) return ''
+    if (i === 2) return (sumDebit.value / 100).toFixed(2)
+    if (i === 3) return (sumCredit.value / 100).toFixed(2)
+    return ((sumDebit.value - sumCredit.value) / 100).toFixed(2)
+  })
 const diffClass = (row) => (trialDiff(row) === '0.00' ? 'ok' : 'bad')
 
 onMounted(() => {
@@ -205,4 +237,7 @@ onMounted(() => {
 .ok { color: #67c23a; }
 .bad { color: #f56c6c; font-weight: 700; }
 .done { color: #909399; font-size: 12px; }
+.muted { color: #606266; }
+.balance-line { margin-top: 10px; font-size: 13px; color: #303133; }
+.balance-line b { margin: 0 2px; }
 </style>
