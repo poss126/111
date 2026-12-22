@@ -1,0 +1,29 @@
+{
+  "days": [
+    {
+      "file": "recon/recon_20261216.csv",
+      "rows": 50000,
+      "amount_mismatch": 17,
+      "status_mismatch": 10,
+      "missing_in_csv_short": 20,
+      "extra_in_csv_long": 20
+    },
+    {
+      "file": "recon/recon_20261217.csv",
+      "rows": 50000,
+      "amount_mismatch": 17,
+      "status_mismatch": 10,
+      "missing_in_csv_short": 20,
+      "extra_in_csv_long": 20
+    },
+    {
+      "file": "recon/recon_20261218.csv",
+      "rows": 50000,
+      "amount_mismatch": 16,
+      "status_mismatch": 10,
+      "missing_in_csv_short": 20,
+      "extra_in_csv_long": 20
+    }
+  ],
+  "total_discrepancies": 200
+}

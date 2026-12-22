@@ -1,106 +1,104 @@
-# AGTxx-Sx｜安全编程实践脚手架
+# AGT02 · S2 校园一卡通充值与消费平台
 
-> 本目录是《03-脚手架模板》对应的可运行骨架：同一套业务代码，通过 `--profile vuln` / `--profile fixed` 切换修复开关与数据库，不维护两份无关代码。
-> 版本：v1.1（与指导书 v1.1、学生文档模板对齐）
+《计算机系统专题课程实习（安全编程实践 · S 系列）》S2 题目实现。
+同一套业务代码，两个版本：`vuln`（v1.0，植入 6 个漏洞）与 `fixed`（v1.1，全部修复），各自连独立数据库，同时运行、可对照演示。
 
-## 1. 系统简介
+## 1. 端口与账号
 
-- 后端：Spring Boot 3.3.5 + Java 17 + Spring Security + MyBatis-Plus 3.5.9 + Flyway + MySQL 8，JWT 鉴权。
-- 前端：Vue 3 + Vite 6 + Element Plus + axios，nginx 容器内代理 `/api` 到 `http://backend:8080`。
-- 基础设施：MySQL（双库）、Redis、MinIO（按需保留）。
-- 自带示例：`sys_user` 表、`demo` 账号、登录/当前用户/演示接口，用来确认 D1 环境跑通；业务模块按题目任务书在 `backend/src/main/java/com/agtxx/app/module/` 下新增。
-
-## 2. 一键启动（D1 必做）
-
-```bash
-cp .env.example .env
-# 修改 .env 中 MYSQL_ROOT_PASSWORD、JWT_SECRET（至少 32 字符）
-docker compose --profile vuln up -d --build
-curl -s http://localhost:8080/actuator/health      # 期望 {"status":"UP"}
-```
-
-浏览器打开 `http://localhost`，使用演示账号登录：
-
-| 账号 | 密码 | 角色 | 说明 |
+| 版本 | 前端 | 后端 | 库 |
 |---|---|---|---|
-| `demo` | `demo123` | `ADMIN,USER` | 通用演示账号，按题目替换为任务书要求的角色与账号表 |
+| vuln（v1.0 漏洞版） | http://localhost:8000 | http://localhost:8080 | `card_vuln` |
+| fixed（v1.1 修复版） | http://localhost:81 | http://localhost:8081 | `card_fixed` |
 
-## 3. 切换 fixed 版
-
-```bash
-docker compose --profile vuln down          # 不要加 -v，否则清空数据卷
-docker compose --profile fixed up -d --build
-curl -s http://localhost:8080/actuator/health
-```
-
-- vuln 后端连 `app_vuln`，`application-vuln.yml` 中 `security.fix.v1..v6=false`。
-- fixed 后端连 `app_fixed`，`application-fixed.yml` 中 `security.fix.v1..v6=true`。
-- 两个后端在网络中都有别名 `backend`，前端 nginx 无需改动。
-- 一个 profile 运行的 MySQL 数据卷由两个库共享；切换 profile 不会删除数据。
-
-## 4. 端口与数据
-
-| 服务 | 地址/端口 | 说明 |
-|---|---|---|
-| 前端 | http://localhost:80 | 构建后 nginx |
-| 后端 | http://localhost:8080 | `/api/**`、`/actuator/health` |
-| MySQL | 容器内 `mysql:3306` | 库 `app_vuln` / `app_fixed`，账号 root |
-| Redis | 容器内 `redis:6379` | 按题目启用 |
-| MinIO | http://localhost:9000 / 9001 | 默认 minioadmin/minioadmin，按题目启用 |
-
-初始数据由 Flyway 在各自后端启动时执行 `backend/src/main/resources/db/migration/` 下的脚本：
-
-- `V1__init.sql`：`sys_user` 表；
-- `V2__seed.sql`：演示账号 `demo`（BCrypt 哈希）。
-
-需要重置时：`docker compose down -v` 后再 `up`（会删除数据卷）。
-
-## 5. 目录说明
-
-```
-├── README.md
-├── docker-compose.yml        # profiles: vuln / fixed
-├── .env.example              # 敏感配置模板（禁止提交 .env）
-├── .gitignore
-├── docs/                     # 学生文档模板（需求/概要/详细/测试/漏洞设计/攻防/修复/AI记录）
-├── report/                   # 个人实验报告、实习日志、答辩PPT、运行录屏、video-link.txt
-├── backend/                  # Spring Boot 后端
-├── frontend/                 # Vue 3 前端
-├── seed/init/00-databases.sql# 建 app_vuln、app_fixed 两个库
-└── scripts/                  # gen-certs.sh、attack-v1.sh、load-test.js
-```
-
-## 6. 漏洞植入与修复开关约定
-
-- 漏洞植入点统一注释：`// VULN-Vn: ...`，并用 `FixSwitch` 在根因层分叉（vuln 关闭修复，fixed 打开修复）。
-- 结构性差异（换算法、换 Bean）可用 `@Profile("vuln")` / `@Profile("fixed")`，但必须集中在少数类里并在《详细设计》§7 说明。
-- 当前脚手架已定义 `security.fix.v1..v6` 六个开关和 `FixSwitch.on("Vn")`，示例业务尚未使用；按题目 V1–V6 清单逐一实现。
-- 数据权限（归属/租户条件）必须落到 Service/Mapper，不能只靠前端隐藏按钮。
-
-## 7. 已包含的示例接口
-
-| 方法 | 路径 | 鉴权 | 说明 |
+| 账号 | 密码 | 角色 | 用途 |
 |---|---|---|---|
-| POST | `/api/auth/login` | 公开 | 请求 `{"username":"demo","password":"demo123"}`，返回 token 与用户信息 |
-| GET | `/api/auth/me` | 需登录 | 返回当前用户 id/username/roles/tenantId |
-| GET | `/api/demo/whoami` | 需登录 | 演示受保护接口 |
-| GET | `/actuator/health` | 公开 | 健康检查 |
+| `demo` | `demo123` | ADMIN（继承 STUDENT / MERCHANT / FINANCE） | 全功能演示 |
+| `finance1` | `Test@123` | FINANCE | 对账导入、差错处理 |
+| `merchant001` | `Test@123` | MERCHANT | 商户建单 / 主扫 |
+| 种子持卡人 | `Test@123` | CARD_HOLDER（代码中映射为 STUDENT） | 卡与流水 |
 
-JWT 默认 8 小时过期，密钥来自 `JWT_SECRET`；校验签名、过期时间、`iss` 与 `aud`。
+> MySQL 未映射到宿主端口，只在 compose 网络内可达（`mysql:3306`）。
 
-## 8. 已知限制
-
-- 脚手架只含通用认证和演示接口，不包含 S1–S12 各题业务功能、漏洞实现和前端页面。
-- Redis/MinIO 服务仅给出 compose 定义，业务代码中尚未接入。
-- `scripts/gen-certs.sh` 生成的 CA/客户端证书示例仅用于开发演示；CA 私钥不得提交仓库。
-- 本机 Docker 需支持 `docker compose` v2；镜像版本请以 D0 内网缓存为准，不要把 `latest` 写进最终提交。
-
-## 9. 提交前自检
+## 2. 启动
 
 ```bash
-bash scripts/attack-v1.sh          # 需先设置 BASE/TOKEN_OTHER；fixed 版期望 403/404
-git status                         # 确认 .env、私钥、target、node_modules 未被跟踪
-git tag -a v1.0-vuln -m "D7 封版"  # D7 18:00 前
-git tag -a v1.1-fixed -m "D10 修复" # D10 12:00 前
-ls docs/ report/                   # 13 项交付物自检
+cd /mnt/d/work/AGT02-S2-card        # WSL 内
+docker compose up -d                # 首次构建约 8 分钟；之后改代码重建约 10 秒
+docker compose ps
 ```
+
+前置条件：`.env` 已存在（参考 `.env.example`），含 `MYSQL_ROOT_PASSWORD`、`JWT_SECRET`、`CHANNEL_HMAC_KEY`、`TERMINAL_HMAC_KEY`。
+
+> **保持 WSL 常驻**：WSL2 默认 60 秒无活动就回收发行版，dockerd 与所有容器会一起重启。
+> 启动 `wsl -d Ubuntu -u root --exec sleep infinity` 保活（已配开机启动项 `WSL-Ubuntu-KeepAlive`）。
+> **不要同时运行 Docker Desktop**：它会与 WSL 内自装的 Docker Engine 争抢，周期性 stop `docker.service`。
+
+## 3. 目录结构
+
+```
+backend/                Spring Boot 3.3.5 + MyBatis-Plus + Flyway + JWT
+  src/main/java/com/agtxx/app/
+    domain/{entity,mapper}/     16 实体 + 16 Mapper
+    module/{auth,card,trade,ledger,recon,admin,audit}/
+    security/                   FixSwitch / JwtAuthFilter / AuthContext / RoleGuard
+  src/main/resources/db/migration/
+    V3__s2_schema.sql           16 张业务表
+    V4__add_opening_balance.sql 期初余额字段
+frontend/               Vue 3 + Vite + Element Plus（Layout / Cards / Merchant / Finance / Admin）
+scripts/
+  seed/                 种子导入与流水链重算
+  attack/               V1–V6 攻击脚本 + lib.sh
+seed/recon/             对账文件（2026-12-16 / 17 / 18，各 5 万行）
+report/                 漏洞设计文档、实验报告、实习日志
+results/                攻防回归输出
+```
+
+## 4. 漏洞开关
+
+`application-vuln.yml` / `application-fixed.yml` 中：
+
+```yaml
+security:
+  fix:
+    v1: false   # 金额篡改
+    v2: false   # 负数与溢出
+    v3: false   # 重放
+    v4: false   # 并发双花
+    v5: false   # 签名校验缺失
+    v6: false   # 对账 / 退款越权
+```
+
+`vuln` 全 `false`，`fixed` 全 `true`；代码统一用 `fix.on("Vn")` 判定，改配置即切换行为，不改代码。
+
+## 5. 攻防脚本
+
+```bash
+cd scripts/attack
+
+# vuln：期望全部打穿
+BASE=http://localhost:8080 bash v1-amount-tamper.sh     # 0.01 元下单 → 回调 100 元
+BASE=http://localhost:8080 bash v2-negative.sh          # 消费 -100 元 → 余额 +100
+BASE=http://localhost:8080 bash v3-replay.sh            # 同一回调重放 10 次
+BASE=http://localhost:8080 bash v4-concurrent.sh        # 10 并发各扣 100 元
+BASE=http://localhost:8080 bash v5-signature.sh         # 伪造签名
+BASE=http://localhost:8080 bash v6-refund-recon.sh      # 超退 + 商户关差错单
+
+# fixed：期望全部拦截（409 / 400 / DUPLICATE / 1 笔 / 401 / 409+403）
+BASE=http://localhost:8081 bash v1-amount-tamper.sh
+```
+
+脚本会自动开卡、垫余额（`ensure_balance`），无需手工准备数据。
+在 8081 上运行时会自动从库里取真实密钥生成**合法签名**，以便绕开 V5 验签层，单独观察 V1/V2/V3/V4/V6 的修复效果。
+
+## 6. 账务与对账
+
+- 科目：`1002 银行存款` / `2001 预收账款` / `2203 应付商户` / `6001 手续费` / `6602 差错损失`
+- 每笔业务生成一张借贷相等的凭证，`GET /api/finance/trial-balance` 可验"借贷差额 0"
+- 对账：`POST /api/finance/recon/import`，body `{"channelCode":"WECHAT","bizDate":"2026-12-16"}`
+  实测：5 万行耗时 4.8 秒，匹配率 **99.91%**，差错 67 笔（金额 17 / 状态 10 / 长款 20 / 短款 20）
+
+## 7. 已知限制
+
+- 终端签名属"终端设备"职责，浏览器拿不到密钥，因此 v1.1 的页面主扫会被 `401` 拒绝——这是预期行为，演示请用脚本。
+- `signing_key.secret_cipher` 当前存明文（便于演示与审计），生产应改为 KMS / 信封加密。
+- 并发验证为单机 10 并发，未做压测。
