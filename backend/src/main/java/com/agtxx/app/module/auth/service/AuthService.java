@@ -38,7 +38,7 @@ public class AuthService {
                 || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new BizException(401, "账号或密码错误");
         }
-        List<String> roles = splitRoles(user.getRoles());
+        List<String> roles = splitRoles(user.getRole());
         String token = jwtService.issue(user.getId(), user.getUsername(),
                 new LinkedHashSet<>(roles), user.getTenantId());
         return new LoginResponse(token, view(user, roles));
@@ -50,7 +50,7 @@ public class AuthService {
         if (user == null || !Boolean.TRUE.equals(user.getEnabled())) {
             throw new BizException(401, "用户不存在或已禁用");
         }
-        return view(user, splitRoles(user.getRoles()));
+        return view(user, splitRoles(user.getRole()));
     }
 
     private UserView view(SysUser user, List<String> roles) {

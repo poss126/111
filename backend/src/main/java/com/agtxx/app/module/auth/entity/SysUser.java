@@ -1,6 +1,7 @@
 package com.agtxx.app.module.auth.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 
@@ -14,8 +15,14 @@ public class SysUser {
     private String username;
     private String passwordHash;
     private String displayName;
-    private String roles;
+
+    /** 单值角色：STUDENT / MERCHANT / FINANCE / ADMIN */
+    private String role;
+
+    /** 表结构无此列，保留字段以兼容上层调用 */
+    @TableField(exist = false)
     private Long tenantId;
+
     private Boolean enabled;
     private LocalDateTime createdAt;
 
@@ -51,12 +58,12 @@ public class SysUser {
         this.displayName = displayName;
     }
 
-    public String getRoles() {
-        return roles;
+    public String getRole() {
+        return role;
     }
 
-    public void setRoles(String roles) {
-        this.roles = roles;
+    public void setRole(String role) {
+        this.role = role;
     }
 
     public Long getTenantId() {
