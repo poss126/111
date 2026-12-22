@@ -1,0 +1,14 @@
+# 统一换行符，避免 Windows 的 CRLF 把容器内的 shell 脚本搞挂
+* text=auto eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+Dockerfile text eol=lf
+*.sql text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.png binary
+*.jpg binary
+*.jar binary
+*.key binary
+*.crt binary
