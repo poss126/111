@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: agtxx-scaffold
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:app_vuln}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&characterEncoding=utf8
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:change_me}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:vuln}
+  jackson:
+    default-property-inclusion: non_null
+
+server:
+  port: ${SERVER_PORT:8080}
+
+security:
+  jwt:
+    secret: ${JWT_SECRET:change_me_to_a_long_random_secret_at_least_32_chars}
+    ttl-hours: 8
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

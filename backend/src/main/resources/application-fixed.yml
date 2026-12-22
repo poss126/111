@@ -1,0 +1,9 @@
+# fixed 版：六个修复开关全开
+security:
+  fix:
+    v1: true
+    v2: true
+    v3: true
+    v4: true
+    v5: true
+    v6: true

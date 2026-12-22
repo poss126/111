@@ -1,0 +1,10 @@
+.env
+certs/
+*.key
+**/target/
+node_modules/
+dist/
+.idea/
+*.iml
+.DS_Store
+*.log

@@ -1,0 +1,102 @@
+name: agt07-s2-card
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change_me}
+      MYSQL_DATABASE: card_vuln
+      TZ: Asia/Shanghai
+    command: ["--default-authentication-plugin=mysql_native_password"]
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./seed/init/00-databases.sql:/docker-entrypoint-initdb.d/00-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    networks: [app]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks: [app]
+
+  # vuln 版后端：连 card_vuln 库，修复开关全关，宿主 8080
+  backend-vuln:
+    profiles: ["vuln"]
+    restart: unless-stopped
+    build: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: vuln
+      DB_HOST: mysql
+      DB_NAME: card_vuln
+      DB_USER: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change_me}
+      JWT_SECRET: ${JWT_SECRET:-change_me_to_a_long_random_secret_at_least_32_chars}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports: ["8080:8080"]
+    networks:
+      app:
+        aliases: [backend-vuln]
+
+  # fixed 版后端：连 card_fixed 库，修复开关全开，容器内 8081，宿主 8081
+  backend-fixed:
+    profiles: ["fixed"]
+    restart: unless-stopped
+    build: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: fixed
+      SERVER_PORT: 8081
+      DB_HOST: mysql
+      DB_NAME: card_fixed
+      DB_USER: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change_me}
+      JWT_SECRET: ${JWT_SECRET:-change_me_to_a_long_random_secret_at_least_32_chars}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports: ["8081:8081"]
+    networks:
+      app:
+        aliases: [backend-fixed]
+
+  # vuln 前端：宿主 80
+  frontend-vuln:
+    profiles: ["vuln"]
+    restart: unless-stopped
+    build:
+      context: ./frontend
+      args:
+        NGINX_CONF: nginx-vuln.conf
+    ports: ["80:80"]
+    depends_on:
+      - backend-vuln
+    networks: [app]
+
+  # fixed 前端：宿主 81
+  frontend-fixed:
+    profiles: ["fixed"]
+    restart: unless-stopped
+    build:
+      context: ./frontend
+      args:
+        NGINX_CONF: nginx-fixed.conf
+    ports: ["81:80"]
+    depends_on:
+      - backend-fixed
+    networks: [app]
+
+networks:
+  app:
+
+volumes:
+  mysql-data:

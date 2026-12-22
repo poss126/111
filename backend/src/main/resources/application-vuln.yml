@@ -1,0 +1,9 @@
+# vuln 版：六个修复开关全关
+security:
+  fix:
+    v1: false
+    v2: false
+    v3: false
+    v4: false
+    v5: false
+    v6: false
