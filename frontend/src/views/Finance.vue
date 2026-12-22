@@ -22,7 +22,7 @@
         type="success"
         :closable="false"
         show-icon
-        :title="`批次 ${importResult.batchNo}：渠道 ${importResult.channelCount} 笔 / 内部 ${importResult.internalCount} 笔 / 差错 ${importResult.diffCount} 笔`"
+        :title="`批次 ${importResult.batchNo}：渠道 ${importResult.totalCount} 笔 / 内部匹配 ${importResult.matchedCount} 笔 / 差错 ${importResult.diffCount} 笔 / 匹配率 ${importResult.matchRate} / 耗时 ${importResult.elapsedMillis}ms`"
       />
     </el-card>
 
@@ -37,8 +37,8 @@
         <el-table-column prop="batchNo" label="批次号" width="200" />
         <el-table-column prop="channelCode" label="渠道" width="100" />
         <el-table-column prop="bizDate" label="账期" width="110" />
-        <el-table-column prop="channelCount" label="渠道笔数" width="100" />
-        <el-table-column prop="internalCount" label="内部笔数" width="100" />
+        <el-table-column prop="totalCount" label="渠道笔数" width="100" />
+        <el-table-column prop="matchedCount" label="内部匹配" width="100" />
         <el-table-column prop="diffCount" label="差错" width="80" />
         <el-table-column prop="status" label="状态" width="100" />
         <el-table-column label="操作" width="100">
